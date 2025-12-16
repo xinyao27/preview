@@ -1,0 +1,8 @@
+{"id": 1, "name": "Alice", "age": 30, "email": "alice@example.com", "address": {"city": "New York", "country": "USA"}}
+{"id": 2, "name": "Bob", "age": 25, "email": "bob@example.com", "address": {"city": "London", "country": "UK"}}
+{"id": 3, "name": "Charlie", "age": 35, "email": "charlie@example.com", "address": {"city": "Tokyo", "country": "Japan"}, "hobbies": ["reading", "gaming", "traveling"]}
+{"id": 4, "name": "Diana", "age": 28, "email": "diana@example.com", "address": {"city": "Paris", "country": "France"}, "skills": {"programming": ["Python", "JavaScript", "Go"], "languages": ["English", "French"]}}
+{"id": 5, "name": "Eve", "age": 32, "email": "eve@example.com", "metadata": {"created_at": "2024-01-15T10:30:00Z", "updated_at": "2024-12-16T08:45:00Z", "tags": ["vip", "premium"]}}
+invalid json line here - this should show an error
+{"id": 7, "name": "Frank", "age": 40, "data": {"nested": {"deeply": {"very": {"much": {"so": "deep"}}}}}}
+{"id": 8, "name": "Grace", "age": 27, "profile": {"bio": "Software engineer passionate about open source", "github": "grace-dev", "twitter": "@grace_codes"}}

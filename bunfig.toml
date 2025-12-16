@@ -1,0 +1,5 @@
+# Bun configuration
+
+[serve.static]
+# Enable Tailwind CSS plugin for automatic processing
+plugins = ["bun-plugin-tailwind"]
