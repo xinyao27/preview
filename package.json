@@ -2,85 +2,93 @@
   "name": "@xystack/preview",
   "version": "0.1.0",
   "description": "A CLI tool to preview JSONL files with a beautiful web interface",
-  "type": "module",
-  "keywords": ["jsonl", "preview", "cli", "viewer"],
-  "license": "MIT",
+  "keywords": [
+    "cli",
+    "jsonl",
+    "preview",
+    "viewer"
+  ],
   "homepage": "https://github.com/xinyao27/preview#readme",
   "bugs": {
     "url": "https://github.com/xinyao27/preview/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "xinyao",
+    "email": "hi@xinyao.me"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xinyao27/preview.git"
   },
-  "author": {
-    "name": "xinyao",
-    "email": "hi@xinyao.me"
-  },
   "funding": "https://github.com/sponsors/xinyao27",
+  "bin": {
+    "preview": "./dist/preview.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
   "publishConfig": {
     "access": "public"
   },
-  "bin": {
-    "preview": "./dist/preview"
-  },
-  "files": ["dist"],
   "scripts": {
-    "dev": "bun run src/index.ts example.jsonl --dev",
-    "build": "bun run build.ts",
-    "typecheck": "tsc --noEmit",
-    "lint": "biome check --write --unsafe ./src && nr typecheck",
-    "prepublishOnly": "nr lint && nr build",
+    "dev": "tsx src/index.ts example.jsonl --dev",
+    "build": "tsx build.ts",
+    "check": "vp check --fix",
+    "lint": "vp lint --fix",
+    "fmt": "vp fmt",
+    "test": "vp test",
+    "prepublishOnly": "pnpm run lint && pnpm run build",
     "release": "release-it",
-    "preview": "bun run src/index.ts",
-    "test": "bun test",
-    "up": "taze major -I",
-    "prepare": "simple-git-hooks"
+    "preview": "tsx src/index.ts",
+    "up": "taze major -Ir",
+    "prepare": "vp config"
   },
   "dependencies": {
-    "@base-ui/react": "^1.0.0",
+    "@base-ui/react": "^1.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
-    "@hugeicons/core-free-icons": "^3.0.0",
-    "@hugeicons/react": "^1.1.2",
+    "@hugeicons/core-free-icons": "^4.0.0",
+    "@hugeicons/react": "^1.1.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
-    "modern-monaco": "^0.3.6",
+    "modern-monaco": "^0.4.0",
     "next-themes": "^0.4.6",
-    "react": "^19.2.3",
-    "react-day-picker": "^9.12.0",
-    "react-dom": "^19.2.3",
-    "react-resizable-panels": "^3.0.6",
+    "react": "^19.2.4",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19.2.4",
+    "react-resizable-panels": "^4.7.4",
     "recharts": "2.15.4",
-    "shadcn": "^3.6.1",
+    "shadcn": "^4.1.0",
     "sonner": "^2.0.7",
-    "tailwind-merge": "^3.4.0",
+    "tailwind-merge": "^3.5.0",
     "tw-animate-css": "^1.4.0",
     "vaul": "^1.1.2"
   },
   "devDependencies": {
-    "@antfu/ni": "^28.0.0",
-    "@biomejs/biome": "^2.3.9",
-    "@release-it/conventional-changelog": "^10.0.3",
-    "@types/bun": "^1.3.4",
-    "@types/react": "^19.2.7",
+    "@release-it/conventional-changelog": "^10.0.6",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "bun-plugin-tailwind": "^0.1.2",
-    "lint-staged": "^16.2.7",
-    "publint": "^0.3.16",
-    "release-it": "^19.1.0",
-    "simple-git-hooks": "^2.13.1",
-    "tailwindcss": "^4.1.18",
-    "taze": "^19.9.2",
-    "typescript": "^5.9.3"
+    "publint": "^0.3.18",
+    "release-it": "^19.2.4",
+    "tailwindcss": "^4.2.2",
+    "taze": "^19.10.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
+    "vite-plus": "latest"
   },
-  "simple-git-hooks": {
-    "pre-commit": "npx lint-staged"
-  },
-  "lint-staged": {
-    "*": "biome check --write --unsafe --no-errors-on-unmatched --files-ignore-unknown=true"
+  "packageManager": "pnpm@10.32.1",
+  "pnpm": {
+    "overrides": {
+      "vite": "npm:@voidzero-dev/vite-plus-core@latest",
+      "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+    }
   }
 }

@@ -1,12 +1,12 @@
 import { Loading03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+
 import { cn } from "@/lib/utils";
 
-function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
+function Spinner({ className, ...props }: Omit<React.ComponentProps<"svg">, "strokeWidth">) {
   return (
     <HugeiconsIcon
       icon={Loading03Icon}
-      // @ts-expect-error i don't know
       strokeWidth={2}
       role="status"
       aria-label="Loading"

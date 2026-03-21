@@ -11,7 +11,7 @@ FEATURES:
 SEARCHABLE: jsonl, parser, stream, pagination
 agent-frontmatter:end */
 
-import { file } from "bun";
+import { readFile, stat } from "node:fs/promises";
 
 export interface LineData {
   index: number;
@@ -38,19 +38,15 @@ export interface Metadata {
  * Get metadata about the JSONL file
  */
 export async function getMetadata(filePath: string): Promise<Metadata> {
-  const f = file(filePath);
-
-  // Check if file exists
-  if (!(await f.exists())) {
+  const text = await readFile(filePath, "utf-8").catch(() => {
     throw new Error(`File not found: ${filePath}`);
-  }
-
-  const text = await f.text();
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
+  });
+  const lines = text.split("\n").filter((line: string) => line.trim().length > 0);
+  const { size } = await stat(filePath);
 
   return {
     totalLines: lines.length,
-    fileSize: f.size,
+    fileSize: size,
     filePath,
   };
 }
@@ -63,14 +59,10 @@ export async function readLines(
   offset: number,
   limit: number,
 ): Promise<LinesResponse> {
-  const f = file(filePath);
-
-  if (!(await f.exists())) {
+  const text = await readFile(filePath, "utf-8").catch(() => {
     throw new Error(`File not found: ${filePath}`);
-  }
-
-  const text = await f.text();
-  const allLines = text.split("\n").filter((line) => line.trim().length > 0);
+  });
+  const allLines = text.split("\n").filter((line: string) => line.trim().length > 0);
 
   // Get requested slice
   const requestedLines = allLines.slice(offset, offset + limit);

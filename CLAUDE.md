@@ -4,55 +4,58 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a TypeScript library starter template configured with modern tooling. The project uses Bun as its runtime and package manager, Biome for linting and formatting, and tsdown for building.
+A CLI tool to preview JSONL files with a beautiful web interface. Built with Bun (runtime + server + compiler), React 19, Tailwind CSS 4, and Vite+ (linting, formatting, testing, git hooks).
 
 ## Development Commands
 
 ### Building
+
 ```bash
-bun run build          # Build the library using tsdown
+pnpm run build         # Compile standalone binary via Bun.build (dist/preview)
 ```
 
-The build outputs to `dist/` with three formats:
-- `dist/index.cjs` (CommonJS)
-- `dist/index.mjs` (ESM)
-- `dist/index.d.ts` (TypeScript declarations)
+The build uses `build.ts` which calls `Bun.build()` with `compile: { outfile: "./dist/preview" }` to produce a standalone executable.
 
-### Linting
+### Quality
+
 ```bash
-bun run lint           # Run Biome formatter + type checking on ./src
-bun run typecheck      # Type check only (no emit)
+pnpm run check         # vp check --fix (format + lint + type check, auto-fix)
+pnpm run lint          # vp lint --fix (Oxlint with type-aware rules)
+pnpm run fmt           # vp fmt (Oxfmt formatter)
+pnpm run test          # vp test (Vitest)
 ```
 
-The `lint` script runs two tasks sequentially:
-1. Biome check with auto-fix on `./src` directory
-2. TypeScript type checking
-
-Note: Git pre-commit hooks run `biome check --write --unsafe` on all staged files via lint-staged.
-
-### Testing
-```bash
-bun test               # Run tests using Bun's built-in test runner
-```
+Use `vp` commands directly or via `pnpm run`. `vp check --fix` is the primary quality gate.
 
 ### Development
+
 ```bash
-bun run start          # Run src/index.ts directly
+pnpm run dev           # Run dev server with HMR (bun run src/index.ts example.jsonl --dev)
+pnpm run preview       # Run the CLI tool (bun run src/index.ts)
 ```
 
 ### Releasing
+
 ```bash
-bun run release        # Interactive release using release-it with conventional changelog
+pnpm run release       # Interactive release using release-it with conventional changelog
 ```
 
 Release configuration follows Angular conventional commits. Changelog is auto-generated in CHANGELOG.md.
 
 ### Dependencies
+
 ```bash
-bun run up             # Update dependencies to latest major versions using taze
+pnpm run up            # Update dependencies to latest major versions using taze
 ```
 
 ## Code Quality Configuration
+
+### Vite+ (vite.config.ts)
+
+- **Formatter**: Oxfmt with import sorting, package.json sorting, Tailwind class sorting
+- **Linter**: Oxlint with type-aware rules and type checking enabled
+- **Testing**: Vitest
+- **Git hooks**: Pre-commit runs `vp check --fix` on staged files
 
 ## Metadata Comment Standard
 
@@ -76,38 +79,33 @@ agent-frontmatter:end */
 
 Keep field names and ordering consistent across files. Expand `FEATURES` or `EXPORTS` only when relevant.
 
-### Biome
-- **Formatter**: 2 spaces, line width 80, double quotes for JS
-- **Linter**: Uses recommended rules with specific customizations:
-  - a11y rules disabled
-  - `noExplicitAny`, `noNonNullAssertion` disabled
-  - Auto-organizes imports
-  - Supports Tailwind directives in CSS
-
-### TypeScript
-- Type checking runs as part of `lint` script
-
 ## Project Structure
 
-- `src/` - Source TypeScript files (currently minimal starter code)
+- `src/` - Source TypeScript files
+  - `index.ts` - CLI entry point (Bun server with API routes)
+  - `frontend.tsx` / `app.tsx` - React frontend
+  - `parser.ts` - JSONL parsing logic
+  - `components/` - React components (shadcn-based UI)
+- `build.ts` - Bun compile build script
 - `dist/` - Build output (generated, not committed)
-- Entry point: `src/index.ts`
 
 ## Build System
 
-Uses `tsdown` (configured in `tsdown.config.ts`):
-- Cleans dist directory before build
-- Generates TypeScript declarations
-- Outputs dual-format bundles (CJS + ESM)
+Uses `Bun.build()` with compile mode (configured in `build.ts`):
+
+- Compiles to standalone executable (`dist/preview`)
+- Bundles React frontend via Bun's route-based HTML bundling
+- Uses `bun-plugin-tailwind` for CSS processing
 
 ## CI/CD
 
 GitHub Actions workflows:
-- **Lint**: Runs on push/PR to main, executes `bun run lint`
+
+- **Lint**: Runs on push/PR to main, executes `pnpm run check`
 - **Test**: Runs on push/PR to main across Ubuntu/Windows/macOS, executes build + test
 
 ## Git Workflow
 
 - Main branch: `main`
-- Pre-commit hook: Runs Biome formatting on staged files
+- Pre-commit hook: Runs `vp check --fix` on staged files (configured in vite.config.ts `staged` section)
 - Commit message format: Conventional commits (Angular preset) for release automation

@@ -1,28 +1,31 @@
-#!/usr/bin/env bun
-
 /* agent-frontmatter:start
 AGENT: Preview Server
 PURPOSE: Unified CLI and fullstack server for JSONL preview
 USAGE: preview <file.jsonl> [--port 3000] [--dev]
-EXPORTS: Bun.serve routes
+EXPORTS: Node.js HTTP server with Vite middleware
 FEATURES:
   - CLI argument parsing
-  - Bun's automatic bundling via routes
+  - Vite dev server middleware for HMR
   - API endpoints for JSONL data
-  - HMR in development mode
+  - Static file serving in production
   - Auto browser opening
 SEARCHABLE: server, cli, main, fullstack
 agent-frontmatter:end */
 
-import { resolve } from "node:path";
+import { exec } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { serve } from "bun";
-import indexHtml from "./index.html";
+
 import { getMetadata, readLines } from "./parser";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Parse CLI arguments
 const { values, positionals } = parseArgs({
-  args: Bun.argv.slice(2),
+  args: process.argv.slice(2),
   options: {
     port: { type: "string", short: "p", default: "3000" },
     dev: { type: "boolean", default: false },
@@ -58,97 +61,158 @@ const absolutePath = resolve(process.cwd(), filePath);
 const isDev = values.dev || false;
 const port = Number(values.port);
 
-// Start fullstack server
-const server = serve({
-  port,
+function jsonResponse(
+  data: unknown,
+  status = 200,
+): { body: string; status: number; headers: Record<string, string> } {
+  return {
+    body: JSON.stringify(data),
+    status,
+    headers: { "Content-Type": "application/json" },
+  };
+}
 
-  // Development mode configuration
-  development: isDev
-    ? {
-        hmr: true, // Hot module reloading
-        console: true, // Echo browser console to terminal
+async function handleApiRequest(
+  pathname: string,
+  url: URL,
+): Promise<{ body: string; status: number; headers: Record<string, string> } | null> {
+  if (pathname === "/api/metadata") {
+    try {
+      const meta = await getMetadata(absolutePath);
+      return jsonResponse(meta);
+    } catch (error) {
+      return jsonResponse({ error: error instanceof Error ? error.message : "Unknown error" }, 500);
+    }
+  }
+
+  if (pathname === "/api/lines") {
+    try {
+      const offset = Number(url.searchParams.get("offset") || 0);
+      const limit = Number(url.searchParams.get("limit") || 50);
+      const lines = await readLines(absolutePath, offset, limit);
+      return jsonResponse(lines);
+    } catch (error) {
+      return jsonResponse({ error: error instanceof Error ? error.message : "Unknown error" }, 500);
+    }
+  }
+
+  const lineMatch = pathname.match(/^\/api\/line\/(\d+)$/);
+  if (lineMatch) {
+    try {
+      const index = Number(lineMatch[1]);
+      const result = await readLines(absolutePath, index, 1);
+      return jsonResponse(result.lines[0] || null);
+    } catch (error) {
+      return jsonResponse({ error: error instanceof Error ? error.message : "Unknown error" }, 500);
+    }
+  }
+
+  return null;
+}
+
+async function startServer() {
+  if (isDev) {
+    // In dev mode, use Vite dev server with custom API middleware
+    const { createServer: createViteServer } = await import("vite");
+    const tailwindcss = await import("@tailwindcss/vite");
+    const vite = await createViteServer({
+      root: resolve(__dirname),
+      resolve: {
+        alias: {
+          "@": resolve(__dirname),
+        },
+      },
+      plugins: [tailwindcss.default()],
+      server: {
+        middlewareMode: true,
+      },
+      appType: "spa",
+    });
+
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url!, `http://localhost:${port}`);
+      // Handle API routes first
+      const result = await handleApiRequest(url.pathname, url);
+      if (result) {
+        res.writeHead(result.status, result.headers);
+        res.end(result.body);
+        return;
       }
-    : false,
+      // Delegate to Vite for everything else
+      vite.middlewares(req, res);
+    });
 
-  routes: {
-    // Frontend route: Bun auto-bundles HTML and all dependencies
-    "/": indexHtml,
+    server.listen(port);
+    console.log("🚀 JSONL Preview Server");
+    console.log(`   File: ${absolutePath}`);
+    console.log(`   URL:  http://localhost:${port}`);
+    console.log("   Mode: Development (HMR enabled)");
+    console.log("\nPress Ctrl+C to stop the server");
+  } else {
+    // In production mode, serve built static files with node:http
+    const distDir = resolve(__dirname, "../dist/client");
 
-    // API routes
-    "/api/metadata": {
-      async GET() {
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url!, `http://localhost:${port}`);
+
+      // Handle API routes
+      const apiResult = await handleApiRequest(url.pathname, url);
+      if (apiResult) {
+        res.writeHead(apiResult.status, apiResult.headers);
+        res.end(apiResult.body);
+        return;
+      }
+
+      // Serve static files
+      let filePath = resolve(distDir, url.pathname === "/" ? "index.html" : url.pathname.slice(1));
+      try {
+        const content = await readFile(filePath);
+        const ext = filePath.split(".").pop();
+        const mimeTypes: Record<string, string> = {
+          html: "text/html",
+          js: "application/javascript",
+          css: "text/css",
+          json: "application/json",
+          png: "image/png",
+          svg: "image/svg+xml",
+          ico: "image/x-icon",
+          woff: "font/woff",
+          woff2: "font/woff2",
+        };
+        res.writeHead(200, { "Content-Type": mimeTypes[ext || ""] || "application/octet-stream" });
+        res.end(content);
+      } catch {
+        // SPA fallback: serve index.html for unmatched routes
         try {
-          const meta = await getMetadata(absolutePath);
-          return Response.json(meta);
-        } catch (error) {
-          return Response.json(
-            {
-              error: error instanceof Error ? error.message : "Unknown error",
-            },
-            { status: 500 },
-          );
+          const html = await readFile(resolve(distDir, "index.html"), "utf-8");
+          res.writeHead(200, { "Content-Type": "text/html" });
+          res.end(html);
+        } catch {
+          res.writeHead(404);
+          res.end("Not Found");
         }
-      },
-    },
+      }
+    });
 
-    "/api/lines": {
-      async GET(req) {
-        try {
-          const url = new URL(req.url);
-          const offset = Number(url.searchParams.get("offset") || 0);
-          const limit = Number(url.searchParams.get("limit") || 50);
-          const lines = await readLines(absolutePath, offset, limit);
-          return Response.json(lines);
-        } catch (error) {
-          return Response.json(
-            {
-              error: error instanceof Error ? error.message : "Unknown error",
-            },
-            { status: 500 },
-          );
-        }
-      },
-    },
+    server.listen(port, () => {
+      console.log("🚀 JSONL Preview Server");
+      console.log(`   File: ${absolutePath}`);
+      console.log(`   URL:  http://localhost:${port}`);
+      console.log("   Mode: Production");
+      console.log("\nPress Ctrl+C to stop the server");
 
-    "/api/line/:index": {
-      async GET(req) {
-        try {
-          const index = Number(req.params.index);
-          const result = await readLines(absolutePath, index, 1);
-          return Response.json(result.lines[0] || null);
-        } catch (error) {
-          return Response.json(
-            {
-              error: error instanceof Error ? error.message : "Unknown error",
-            },
-            { status: 500 },
-          );
-        }
-      },
-    },
-  },
-});
-
-console.log("🚀 JSONL Preview Server");
-console.log(`   File: ${absolutePath}`);
-console.log(`   URL:  http://localhost:${server.port}`);
-console.log(`   Mode: ${isDev ? "Development (HMR enabled)" : "Production"}`);
-console.log("\nPress Ctrl+C to stop the server");
-
-// Auto-open browser in production mode
-if (!isDev) {
-  const cmd =
-    process.platform === "darwin"
-      ? "open"
-      : process.platform === "win32"
-        ? "start"
-        : "xdg-open";
-
-  try {
-    Bun.spawn([cmd, `http://localhost:${server.port}`]);
-  } catch (_error) {
-    console.log(
-      "\nCould not auto-open browser. Please visit the URL above manually.",
-    );
+      // Auto-open browser
+      const cmd =
+        process.platform === "darwin"
+          ? "open"
+          : process.platform === "win32"
+            ? "start"
+            : "xdg-open";
+      exec(`${cmd} http://localhost:${port}`, () => {
+        // Silently ignore errors
+      });
+    });
   }
 }
+
+void startServer();

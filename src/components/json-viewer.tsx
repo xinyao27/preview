@@ -15,6 +15,7 @@ agent-frontmatter:end */
 
 import { init } from "modern-monaco";
 import { useEffect, useRef } from "react";
+
 import type { LineData } from "../parser";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -35,7 +36,7 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
 
     let mounted = true;
 
-    (async () => {
+    void (async () => {
       try {
         const timeoutPromise = new Promise<never>((_, reject) => {
           setTimeout(() => reject(new Error("Monaco init timeout")), 5000);
@@ -54,10 +55,7 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
 
         const editor = monaco.editor.create(containerRef.current);
 
-        const model = monaco.editor.createModel(
-          jsonString,
-          line.valid ? "json" : "plaintext",
-        );
+        const model = monaco.editor.createModel(jsonString, line.valid ? "json" : "plaintext");
 
         editor.setModel(model);
 
@@ -113,14 +111,14 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-background/95 p-4 backdrop-blur-sm"
+      className="animate-fade-in bg-background/95 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
       onClick={onClose}
       onKeyDown={(e) => {
         if (e.key === "Enter") onClose();
       }}
     >
       <div
-        className="flex max-h-[90vh] min-h-[50vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl"
+        className="border-border bg-card flex max-h-[90vh] min-h-[50vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
       >
@@ -129,7 +127,7 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
           <div className="flex items-center gap-3">
             <span className="text-primary text-xl">▶</span>
             <div>
-              <h2 className="flex items-center gap-2 font-bold text-lg">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
                 <span>JSON Detail</span>
                 {!line.valid && (
                   <Badge variant="destructive" className="text-xs">
@@ -137,7 +135,7 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
                   </Badge>
                 )}
               </h2>
-              <div className="mt-1 flex items-center gap-2 text-muted-foreground text-sm">
+              <div className="text-muted-foreground mt-1 flex items-center gap-2 text-sm">
                 <span className="text-primary">◆</span>
                 <span className="font-medium">Line:</span>
                 <Badge variant="outline" className="font-mono text-xs">
@@ -150,15 +148,10 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="h-9 w-9 hover:bg-muted"
+            className="hover:bg-muted h-9 w-9"
             title="Close"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <title>Close</title>
               <path
                 strokeLinecap="round"
@@ -173,17 +166,13 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
         <Separator />
 
         {/* Monaco Editor */}
-        <div
-          ref={containerRef}
-          className="min-h-0 flex-1"
-          style={{ height: "70vh" }}
-        />
+        <div ref={containerRef} className="min-h-0 flex-1" style={{ height: "70vh" }} />
 
         <Separator />
 
         {/* Footer */}
-        <div className="flex items-center justify-between bg-muted/30 px-6 py-3">
-          <div className="flex items-center gap-4 text-muted-foreground text-sm">
+        <div className="bg-muted/30 flex items-center justify-between px-6 py-3">
+          <div className="text-muted-foreground flex items-center gap-4 text-sm">
             <div className="flex items-center gap-2">
               <span className="text-primary">→</span>
               <span>Read-only view</span>
@@ -195,7 +184,7 @@ export default function JsonViewer({ line, onClose }: JsonViewerProps) {
               </div>
             )}
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
             <span>Press</span>
             <Kbd>ESC</Kbd>
             <span>to close</span>

@@ -13,6 +13,7 @@ SEARCHABLE: react, app, main component, jsonl viewer
 agent-frontmatter:end */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import JsonViewer from "./components/json-viewer";
 import { Alert, AlertDescription } from "./components/ui/alert";
 import { Badge } from "./components/ui/badge";
@@ -84,13 +85,13 @@ export default function App() {
   useEffect(() => {
     if (!initialLoadDone.current) {
       initialLoadDone.current = true;
-      loadLines(0, 50);
+      void loadLines(0, 50);
     }
   }, [loadLines]);
 
   const loadMore = () => {
     if (metadata && lines.length < metadata.totalLines) {
-      loadLines(lines.length, 50);
+      void loadLines(lines.length, 50);
     }
   };
 
@@ -102,11 +103,11 @@ export default function App() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Alert variant="destructive" className="max-w-lg animate-fade-in">
+      <div className="bg-background flex min-h-screen items-center justify-center p-4">
+        <Alert variant="destructive" className="animate-fade-in max-w-lg">
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <h2 className="mb-1 font-bold text-lg">Error Loading JSONL</h2>
+              <h2 className="mb-1 text-lg font-bold">Error Loading JSONL</h2>
               <AlertDescription className="text-sm">{error}</AlertDescription>
             </div>
           </div>
@@ -116,19 +117,19 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="bg-background text-foreground min-h-screen">
       {/* Terminal-style Header */}
-      <header className="animate-fade-in border-border/40 border-b bg-card backdrop-blur-sm">
+      <header className="animate-fade-in border-border/40 bg-card border-b backdrop-blur-sm">
         <div className="mx-auto max-w-7xl px-6 py-6">
           <div className="mb-4 flex items-baseline gap-3">
-            <span className="animate-pulse text-primary">▶</span>
-            <h1 className="font-bold text-3xl tracking-tight">
+            <span className="text-primary animate-pulse">▶</span>
+            <h1 className="text-3xl font-bold tracking-tight">
               JSONL<span className="text-primary">_</span>PREVIEW
             </h1>
           </div>
 
           {metadata && (
-            <div className="flex flex-wrap gap-x-8 gap-y-2 text-muted-foreground text-sm">
+            <div className="text-muted-foreground flex flex-wrap gap-x-8 gap-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-primary">◆</span>
                 <span className="font-medium">Lines:</span>
@@ -146,10 +147,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <span className="text-primary">◆</span>
                 <span className="font-medium">Path:</span>
-                <code
-                  className="max-w-md truncate text-xs"
-                  title={metadata.filePath}
-                >
+                <code className="max-w-md truncate text-xs" title={metadata.filePath}>
                   {metadata.filePath}
                 </code>
               </div>
@@ -161,18 +159,18 @@ export default function App() {
       <main className="mx-auto max-w-7xl px-6 py-8">
         {/* Progress Indicator */}
         {metadata && lines.length > 0 && (
-          <div className="mb-6 animate-fade-in">
+          <div className="animate-fade-in mb-6">
             <div className="mb-2 flex items-center justify-between text-xs">
               <span className="text-muted-foreground">
                 Loaded {lines.length} of {metadata.totalLines} lines
               </span>
-              <span className="font-medium text-primary">
+              <span className="text-primary font-medium">
                 {Math.round((lines.length / metadata.totalLines) * 100)}%
               </span>
             </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+            <div className="bg-muted h-1 w-full overflow-hidden rounded-full">
               <div
-                className="h-full bg-primary transition-all duration-500 ease-out"
+                className="bg-primary h-full transition-all duration-500 ease-out"
                 style={{
                   width: `${(lines.length / metadata.totalLines) * 100}%`,
                 }}
@@ -187,7 +185,7 @@ export default function App() {
           {lines.map((line, idx) => (
             <Card
               key={line.index}
-              className={`group animate-fade-in cursor-pointer border-border/50 transition-all duration-200 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 ${
+              className={`group animate-fade-in border-border/50 hover:border-primary/50 hover:shadow-primary/5 cursor-pointer transition-all duration-200 hover:shadow-lg ${
                 !line.valid ? "border-destructive/50" : ""
               }`}
               style={{ animationDelay: `${idx * 20}ms` }}
@@ -199,10 +197,10 @@ export default function App() {
               <CardContent className="p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-primary transition-colors group-hover:text-primary/80">
+                    <span className="text-primary group-hover:text-primary/80 transition-colors">
                       →
                     </span>
-                    <span className="font-mono text-muted-foreground text-xs">
+                    <span className="text-muted-foreground font-mono text-xs">
                       {String(line.index).padStart(6, "0")}
                     </span>
                   </div>
@@ -212,13 +210,9 @@ export default function App() {
                     </Badge>
                   )}
                 </div>
-                <pre className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-sm leading-relaxed opacity-80 transition-opacity group-hover:opacity-100">
-                  {line.valid
-                    ? JSON.stringify(line.data).slice(0, 200)
-                    : line.raw.slice(0, 200)}
-                  {(line.valid
-                    ? JSON.stringify(line.data).length
-                    : line.raw.length) > 200 && (
+                <pre className="overflow-hidden font-mono text-sm leading-relaxed text-ellipsis whitespace-nowrap opacity-80 transition-opacity group-hover:opacity-100">
+                  {line.valid ? JSON.stringify(line.data).slice(0, 200) : line.raw.slice(0, 200)}
+                  {(line.valid ? JSON.stringify(line.data).length : line.raw.length) > 200 && (
                     <span className="text-muted-foreground">...</span>
                   )}
                 </pre>
@@ -229,23 +223,16 @@ export default function App() {
 
         {/* Loading State */}
         {loading && lines.length === 0 && (
-          <div className="flex animate-fade-in flex-col items-center justify-center py-20">
-            <Spinner className="mb-4 h-8 w-8 text-primary" />
-            <p className="text-muted-foreground text-sm">
-              Parsing JSONL data...
-            </p>
+          <div className="animate-fade-in flex flex-col items-center justify-center py-20">
+            <Spinner className="text-primary mb-4 h-8 w-8" />
+            <p className="text-muted-foreground text-sm">Parsing JSONL data...</p>
           </div>
         )}
 
         {/* Load More */}
         {metadata && lines.length < metadata.totalLines && (
-          <div className="mt-8 flex animate-fade-in justify-center">
-            <Button
-              onClick={loadMore}
-              disabled={loading}
-              size="lg"
-              className="gap-2 font-mono"
-            >
+          <div className="animate-fade-in mt-8 flex justify-center">
+            <Button onClick={loadMore} disabled={loading} size="lg" className="gap-2 font-mono">
               {loading ? (
                 <>
                   <Spinner className="h-4 w-4" />
@@ -265,17 +252,15 @@ export default function App() {
 
         {/* Empty State */}
         {!loading && lines.length === 0 && !error && (
-          <div className="flex animate-fade-in flex-col items-center justify-center py-20 text-center">
-            <div className="mb-4 text-5xl text-muted-foreground">◇</div>
+          <div className="animate-fade-in flex flex-col items-center justify-center py-20 text-center">
+            <div className="text-muted-foreground mb-4 text-5xl">◇</div>
             <p className="text-muted-foreground">No lines loaded yet</p>
           </div>
         )}
       </main>
 
       {/* Detail Viewer */}
-      {selectedLine && (
-        <JsonViewer line={selectedLine} onClose={() => setSelectedLine(null)} />
-      )}
+      {selectedLine && <JsonViewer line={selectedLine} onClose={() => setSelectedLine(null)} />}
     </div>
   );
 }
